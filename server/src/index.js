@@ -8,6 +8,7 @@ import petsRouter from './routes/pets.js';
 import appointmentsRouter from './routes/appointments.js';
 
 const PORT = process.env.PORT || 4000;
+const HOST = process.env.HOST;
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/epets';
 
 const app = express();
@@ -37,7 +38,10 @@ app.use((err, req, res, next) => {
 try {
   await mongoose.connect(MONGODB_URI);
   console.log('Conectado a MongoDB');
-  app.listen(PORT, () => console.log(`API en http://localhost:${PORT}`));
+  const onListen = () => console.log(`API en http://${HOST || 'localhost'}:${PORT}`);
+  // En producción HOST=127.0.0.1: solo Caddy (en la misma máquina) puede llegar a la app
+  if (HOST) app.listen(PORT, HOST, onListen);
+  else app.listen(PORT, onListen);
 } catch (err) {
   console.error('No se pudo conectar a MongoDB:', err.message);
   console.error('Revisa MONGODB_URI en server/.env');
