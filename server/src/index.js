@@ -1,0 +1,45 @@
+import express from 'express';
+import cors from 'cors';
+import mongoose from 'mongoose';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import authRouter from './routes/auth.js';
+import petsRouter from './routes/pets.js';
+import appointmentsRouter from './routes/appointments.js';
+
+const PORT = process.env.PORT || 4000;
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/epets';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.use('/api/auth', authRouter);
+app.use('/api/pets', petsRouter);
+app.use('/api/appointments', appointmentsRouter);
+app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
+
+// En producción, el mismo servidor entrega el front compilado (client/dist)
+const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
+if (existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('/{*splat}', (req, res) => res.sendFile('index.html', { root: clientDist }));
+}
+
+// Errores (por ejemplo, un id inválido o datos que no pasan la validación)
+app.use((err, req, res, next) => {
+  const status = err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500;
+  if (status === 500) console.error(err);
+  res.status(status).json({ error: status === 500 ? 'Error del servidor' : err.message });
+});
+
+try {
+  await mongoose.connect(MONGODB_URI);
+  console.log('Conectado a MongoDB');
+  app.listen(PORT, () => console.log(`API en http://localhost:${PORT}`));
+} catch (err) {
+  console.error('No se pudo conectar a MongoDB:', err.message);
+  console.error('Revisa MONGODB_URI en server/.env');
+  process.exit(1);
+}
