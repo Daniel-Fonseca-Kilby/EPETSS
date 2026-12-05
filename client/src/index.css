@@ -6,8 +6,10 @@
   --script-font-family: 'Allura', cursive;
   --brand-sage: #A9BF8E;
   --brand-charcoal: #3A3A3A;
-  min-height: 100vh;
 }
+/* Solo el contenedor principal ocupa toda la pantalla. Los menús y diálogos de Radix
+   también usan la clase .radix-themes: si heredaban esto se estiraban a todo el alto. */
+.radix-themes[data-is-root-theme='true'] { min-height: 100vh; }
 /* Verde salvia oscurecido para que el texto blanco de los botones se lea bien */
 .radix-themes.light, .radix-themes.light-theme, :is(.light, .light-theme) .radix-themes {
   --accent-9: #5F7A42;

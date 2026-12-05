@@ -36,6 +36,8 @@ export const api = {
   login: (data) => post('/auth/login', data),
   register: (data) => post('/auth/register', data),
   me: () => request('/auth/me'),
+  updateProfile: (data) => request('/auth/me', { method: 'PUT', body: JSON.stringify(data) }),
+  changePassword: (data) => request('/auth/password', { method: 'PUT', body: JSON.stringify(data) }),
 
   getPets: () => request('/pets'),
   getPet: (id) => request(`/pets/${id}`),

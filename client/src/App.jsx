@@ -7,6 +7,7 @@ import PetRecord from './pages/PetRecord.jsx'
 import NewPet, { EditPet } from './pages/NewPet.jsx'
 import { Login, Register } from './pages/AuthPages.jsx'
 import PublicPet from './pages/PublicPet.jsx'
+import Profile from './pages/Profile.jsx'
 
 function Layout() {
   return (
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/mascotas/nueva" element={<NewPet />} />
         <Route path="/mascotas/:id" element={<PetRecord />} />
         <Route path="/mascotas/:id/editar" element={<EditPet />} />
+        <Route path="/perfil" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

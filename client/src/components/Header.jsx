@@ -1,5 +1,5 @@
 import { Avatar, DropdownMenu, Flex, IconButton, Text, Tooltip } from '@radix-ui/themes'
-import { LogOut, Moon, PawPrint, Plus, Sun } from 'lucide-react'
+import { LogOut, Moon, PawPrint, Plus, Sun, UserRound } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext.jsx'
 import { useAppearance } from '../theme.jsx'
@@ -65,6 +65,9 @@ export default function Header() {
                 </Text>
               </Flex>
               <DropdownMenu.Separator />
+              <DropdownMenu.Item onSelect={() => navigate('/perfil')}>
+                <UserRound size={15} /> Mi perfil
+              </DropdownMenu.Item>
               <DropdownMenu.Item
                 color="red"
                 onSelect={() => {

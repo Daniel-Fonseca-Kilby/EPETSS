@@ -30,6 +30,7 @@ export function AuthProvider({ children }) {
     checking,
     login: (email, password) => startSession(api.login({ email, password })),
     register: (data) => startSession(api.register(data)),
+    setUser,
     logout: () => {
       tokenStore.clear()
       setUser(null)
