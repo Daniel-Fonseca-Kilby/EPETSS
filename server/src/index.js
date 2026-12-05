@@ -38,12 +38,23 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada'
 // En producción, el mismo servidor entrega el front compilado (client/dist)
 const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 if (existsSync(clientDist)) {
-  app.use(express.static(clientDist));
-  app.get('/{*splat}', (req, res) => res.sendFile('index.html', { root: clientDist }));
+  // Los archivos de /assets llevan un hash en el nombre: nunca cambian, se pueden guardar un año
+  app.use(
+    '/assets',
+    express.static(`${clientDist}/assets`, { immutable: true, maxAge: '1y', fallthrough: false })
+  );
+  // El resto (index.html, logo...) siempre se revalida, para que se vea la última versión
+  app.use(express.static(clientDist, { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
+  app.get('/{*splat}', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile('index.html', { root: clientDist });
+  });
 }
 
 // Errores (por ejemplo, un id inválido o datos que no pasan la validación)
 app.use((err, req, res, next) => {
+  // Un archivo de /assets que no existe (fallthrough: false): 404 simple, sin JSON
+  if (err.status === 404 && req.path.startsWith('/assets/')) return res.status(404).end();
   const status =
     err.status || err.statusCode || (err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500);
   if (status === 500) console.error(err);

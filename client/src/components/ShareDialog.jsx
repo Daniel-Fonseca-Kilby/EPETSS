@@ -19,6 +19,7 @@ export default function ShareDialog({ pet, onChange }) {
     import('qrcode')
       .then((m) => m.default.toDataURL(url, { margin: 1, width: 480, color: { dark: '#2D3428' } }))
       .then((data) => !cancelled && setQr(data))
+      .catch(() => !cancelled && toast.error('No se pudo generar el QR. Recarga la página e intenta de nuevo.'))
     return () => {
       cancelled = true
     }
