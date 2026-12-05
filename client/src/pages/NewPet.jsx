@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Box, Button, Card, Flex, Grid, Heading, RadioCards, Switch, Text, TextField } from '@radix-ui/themes'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Box, Button, Callout, Card, Flex, Grid, Heading, RadioCards, Skeleton, Switch, Text, TextField } from '@radix-ui/themes'
 import { ArrowLeft, Cat, Dog, ImagePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '../api.js'
@@ -15,12 +15,75 @@ const BREEDS = {
   Gato: ['Doméstico de pelo corto', 'Doméstico de pelo largo', 'Siamés', 'Persa', 'Maine Coon', 'Bengalí', 'Ragdoll', 'Esfinge', 'British Shorthair', 'Angora'],
 }
 
+// Página para registrar una mascota nueva
 export default function NewPet() {
   const navigate = useNavigate()
-  const [preview, setPreview] = useState({ species: 'Perro', name: '', breed: '', birthDate: '', color: COLORS[0], photo: null })
+
+  async function save(data) {
+    const pet = await api.createPet(data)
+    toast.success(`¡${pet.name} ya tiene expediente!`)
+    navigate(`/mascotas/${pet._id}`)
+  }
+
+  return <PetForm title="Registrar mascota" submitLabel="Registrar mascota" backTo="/" onSave={save} />
+}
+
+// Página para editar los datos de una mascota existente
+export function EditPet() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [pet, setPet] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    api.getPet(id).then(setPet).catch((e) => setError(e.message))
+  }, [id])
+
+  async function save(data, photo) {
+    await api.updatePet(id, data)
+    // La foto va por su propia ruta; solo se manda si cambió
+    if (photo !== (pet.photo || null)) await api.setPhoto(id, photo)
+    toast.success('Cambios guardados')
+    navigate(`/mascotas/${id}`)
+  }
+
+  if (error) {
+    return (
+      <Callout.Root color="red">
+        <Callout.Text>{error}</Callout.Text>
+      </Callout.Root>
+    )
+  }
+  if (!pet) return <Skeleton height="600px" />
+
+  return (
+    <PetForm
+      title={`Editar a ${pet.name}`}
+      subtitle="Si borras un campo, se elimina de su expediente."
+      submitLabel="Guardar cambios"
+      backTo={`/mascotas/${id}`}
+      backLabel={pet.name}
+      initial={pet}
+      onSave={save}
+    />
+  )
+}
+
+function PetForm({ title, subtitle, submitLabel, backTo, backLabel = 'Mis mascotas', initial, onSave }) {
+  const editing = Boolean(initial)
+  const [preview, setPreview] = useState(() => ({
+    species: initial?.species || 'Perro',
+    name: initial?.name || '',
+    breed: initial?.breed || '',
+    birthDate: initial?.birthDate ? initial.birthDate.slice(0, 10) : '',
+    color: initial?.color || COLORS[0],
+    photo: initial?.photo || null,
+    vaccines: initial?.vaccines,
+  }))
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
   const set = (key) => (e) => setPreview((p) => ({ ...p, [key]: e.target.value }))
+  const colors = COLORS.includes(preview.color) ? COLORS : [preview.color, ...COLORS]
 
   async function pickPhoto(e) {
     const file = e.target.files?.[0]
@@ -40,13 +103,11 @@ export default function NewPet() {
     data.sterilized = data.sterilized === 'on'
     data.color = preview.color
     data.species = preview.species
-    if (preview.photo) data.photo = preview.photo
+    if (!editing && preview.photo) data.photo = preview.photo
     setSaving(true)
     setError(null)
     try {
-      const pet = await api.createPet(data)
-      toast.success(`¡${pet.name} ya tiene expediente!`)
-      navigate(`/mascotas/${pet._id}`)
+      await onSave(data, preview.photo)
     } catch (err) {
       setError(err.message)
       setSaving(false)
@@ -56,13 +117,15 @@ export default function NewPet() {
   return (
     <Flex direction="column" gap="5" className="fade-in">
       <Button variant="ghost" color="gray" asChild style={{ alignSelf: 'flex-start' }}>
-        <Link to="/"><ArrowLeft size={16} /> Mis mascotas</Link>
+        <Link to={backTo}><ArrowLeft size={16} /> {backLabel}</Link>
       </Button>
 
       <Grid columns={{ initial: '1', md: 'minmax(0, 1fr) 300px' }} gap="6" align="start">
         <Card size="4">
-          <Heading size="7" mb="1">Registrar mascota</Heading>
-          <Text as="p" color="gray" mb="5">Solo la especie y el nombre son obligatorios; lo demás lo puedes completar después.</Text>
+          <Heading size="7" mb="1">{title}</Heading>
+          <Text as="p" color="gray" mb="5">
+            {subtitle || 'Solo la especie y el nombre son obligatorios; lo demás lo puedes completar después.'}
+          </Text>
 
           <form onSubmit={handleSubmit}>
             <Grid columns={{ initial: '1', sm: '2' }} gap="4">
@@ -70,7 +133,10 @@ export default function NewPet() {
                 <Text as="div" size="2" weight="medium" mb="2">Especie</Text>
                 <RadioCards.Root
                   value={preview.species}
-                  onValueChange={(species) => setPreview((p) => ({ ...p, species, breed: '' }))}
+                  onValueChange={(species) =>
+                    // Al cambiar de especie se limpia la raza solo si era una de la otra lista
+                    setPreview((p) => ({ ...p, species, breed: BREEDS[p.species].includes(p.breed) ? '' : p.breed }))
+                  }
                   columns="2"
                   size="2"
                   aria-label="Especie"
@@ -106,7 +172,7 @@ export default function NewPet() {
 
               <Box gridColumn={{ sm: 'span 2' }}>
                 <Text as="div" size="2" weight="medium" mb="2">Sexo</Text>
-                <RadioCards.Root name="sex" columns="2" size="1">
+                <RadioCards.Root name="sex" columns="2" size="1" defaultValue={initial?.sex}>
                   <RadioCards.Item value="Macho">Macho</RadioCards.Item>
                   <RadioCards.Item value="Hembra">Hembra</RadioCards.Item>
                 </RadioCards.Root>
@@ -115,25 +181,27 @@ export default function NewPet() {
               <Field label="Fecha de nacimiento">
                 <TextField.Root size="3" type="date" name="birthDate" max={todayISO()} value={preview.birthDate} onChange={set('birthDate')} />
               </Field>
-              <Field label="Peso actual" hint="(kg)">
-                <TextField.Root size="3" type="number" name="weight" min="0" step="0.1" placeholder="Ej. 12.5" />
-              </Field>
+              {!editing && (
+                <Field label="Peso actual" hint="(kg)">
+                  <TextField.Root size="3" type="number" name="weight" min="0" step="0.1" placeholder="Ej. 12.5" />
+                </Field>
+              )}
               <Field label="Microchip">
-                <TextField.Root size="3" name="microchip" inputMode="numeric" placeholder="15 dígitos" />
+                <TextField.Root size="3" name="microchip" inputMode="numeric" placeholder="15 dígitos" defaultValue={initial?.microchip} />
               </Field>
               <Field label="Veterinaria de confianza">
-                <TextField.Root size="3" name="clinic" placeholder="Ej. Clínica Veterinaria Central" />
+                <TextField.Root size="3" name="clinic" placeholder="Ej. Clínica Veterinaria Central" defaultValue={initial?.clinic} />
               </Field>
-              <Box gridColumn={{ sm: 'span 2' }}>
+              <Box gridColumn={{ sm: editing ? undefined : 'span 2' }}>
                 <Field label="Alergias" hint="(separadas por coma)">
-                  <TextField.Root size="3" name="allergies" placeholder="Ej. Pollo, Penicilina" />
+                  <TextField.Root size="3" name="allergies" placeholder="Ej. Pollo, Penicilina" defaultValue={initial?.allergies?.join(', ')} />
                 </Field>
               </Box>
 
               <Box gridColumn={{ sm: 'span 2' }}>
                 <Text as="label" size="2">
                   <Flex gap="3" align="center">
-                    <Switch name="sterilized" size="2" /> Está esterilizado(a)
+                    <Switch name="sterilized" size="2" defaultChecked={initial?.sterilized} /> Está esterilizado(a)
                   </Flex>
                 </Text>
               </Box>
@@ -141,7 +209,7 @@ export default function NewPet() {
               <Box gridColumn={{ sm: 'span 2' }}>
                 <Text as="div" size="2" weight="medium" mb="2" id="color-label">Color de su ficha</Text>
                 <div className="swatches" role="group" aria-labelledby="color-label">
-                  {COLORS.map((c) => (
+                  {colors.map((c) => (
                     <button
                       key={c}
                       type="button"
@@ -159,9 +227,9 @@ export default function NewPet() {
             {error && <Text as="p" color="red" size="2" mt="4" role="alert">{error}</Text>}
             <Flex gap="3" mt="6" justify="end">
               <Button size="3" variant="soft" color="gray" asChild>
-                <Link to="/">Cancelar</Link>
+                <Link to={backTo}>Cancelar</Link>
               </Button>
-              <Button size="3" type="submit" loading={saving}>Registrar mascota</Button>
+              <Button size="3" type="submit" loading={saving}>{submitLabel}</Button>
             </Flex>
           </form>
         </Card>

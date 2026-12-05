@@ -6,7 +6,7 @@ import {
 } from '@radix-ui/themes'
 import {
   ArrowLeft, Cake, CalendarDays, CalendarPlus, Camera, CircleCheck, ClipboardList, FileDown, HeartPulse, Hospital,
-  Microchip, Pill, Plus, Scale, Stethoscope, Syringe, Trash2, TriangleAlert,
+  Microchip, Pencil, Pill, Plus, Scale, Stethoscope, Syringe, Trash2, TriangleAlert,
 } from 'lucide-react'
 import { resizeImage } from '../lib/image.js'
 import ShareDialog, { publicUrlFor } from '../components/ShareDialog.jsx'
@@ -114,6 +114,9 @@ export default function PetRecord() {
             </Text>
           </Box>
           <Flex gap="2" wrap="wrap">
+            <Button variant="soft" asChild>
+              <Link to={`/mascotas/${id}/editar`}><Pencil size={16} /> Editar</Link>
+            </Button>
             <Button variant="soft" onClick={downloadCard} loading={makingPdf}><FileDown size={16} /> Carné PDF</Button>
             <ShareDialog pet={pet} onChange={(publicId) => setPet((p) => ({ ...p, publicId }))} />
             <AppointmentDialog

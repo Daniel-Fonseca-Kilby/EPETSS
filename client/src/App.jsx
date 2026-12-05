@@ -4,7 +4,7 @@ import { RequireAuth } from './AuthContext.jsx'
 import Header from './components/Header.jsx'
 import Home from './pages/Home.jsx'
 import PetRecord from './pages/PetRecord.jsx'
-import NewPet from './pages/NewPet.jsx'
+import NewPet, { EditPet } from './pages/NewPet.jsx'
 import { Login, Register } from './pages/AuthPages.jsx'
 import PublicPet from './pages/PublicPet.jsx'
 
@@ -47,6 +47,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/mascotas/nueva" element={<NewPet />} />
         <Route path="/mascotas/:id" element={<PetRecord />} />
+        <Route path="/mascotas/:id/editar" element={<EditPet />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

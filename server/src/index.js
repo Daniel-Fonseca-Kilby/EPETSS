@@ -16,6 +16,18 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '1mb' })); // las fotos llegan en el JSON
 
+// Las fechas sin hora de los formularios ("2026-12-07") se guardan al mediodía UTC.
+// Si se guardaran a medianoche UTC, en Costa Rica (UTC-6) se verían como el día anterior.
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+app.use((req, res, next) => {
+  if (req.body && typeof req.body === 'object') {
+    for (const [key, value] of Object.entries(req.body)) {
+      if (typeof value === 'string' && DATE_ONLY.test(value)) req.body[key] = `${value}T12:00:00.000Z`;
+    }
+  }
+  next();
+});
+
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', authRouter);
 app.use('/api/pets', petsRouter);

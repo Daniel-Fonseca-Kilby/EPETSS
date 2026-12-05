@@ -10,9 +10,12 @@ router.use(requireAuth);
 const AVATAR_COLORS = ['#F3D9A4', '#E7CDB8', '#D5DDE8', '#CFE3D4', '#E9D3E4', '#F1D0C4'];
 
 // Solo los campos que el usuario puede escribir (nunca "owner" ni el historial completo)
+const EDITABLE = ['species', 'name', 'breed', 'sex', 'birthDate', 'sterilized', 'microchip', 'clinic', 'color'];
+const REQUIRED = ['species', 'name'];
+
 function petFields(body) {
   const fields = {};
-  for (const key of ['species', 'name', 'breed', 'sex', 'birthDate', 'sterilized', 'microchip', 'clinic', 'color']) {
+  for (const key of EDITABLE) {
     if (body[key] !== undefined && body[key] !== '') fields[key] = body[key];
   }
   if (body.allergies !== undefined) {
@@ -21,6 +24,17 @@ function petFields(body) {
       .filter(Boolean);
   }
   return fields;
+}
+
+// Al editar, un campo enviado vacío significa "borrarlo" (salvo los obligatorios)
+function petUpdate(body) {
+  const update = { $set: petFields(body) };
+  const unset = {};
+  for (const key of EDITABLE) {
+    if ((body[key] === '' || body[key] === null) && !REQUIRED.includes(key)) unset[key] = 1;
+  }
+  if (Object.keys(unset).length) update.$unset = unset;
+  return update;
 }
 
 // La foto llega ya reducida desde el navegador como data URL
@@ -66,7 +80,7 @@ router.post('/', async (req, res) => {
 });
 
 router.put('/:id', async (req, res) => {
-  const pet = await Pet.findOneAndUpdate({ _id: req.params.id, owner: req.userId }, petFields(req.body), {
+  const pet = await Pet.findOneAndUpdate({ _id: req.params.id, owner: req.userId }, petUpdate(req.body), {
     returnDocument: 'after',
     runValidators: true,
   });

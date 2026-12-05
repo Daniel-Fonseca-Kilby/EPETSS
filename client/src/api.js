@@ -40,6 +40,7 @@ export const api = {
   getPets: () => request('/pets'),
   getPet: (id) => request(`/pets/${id}`),
   createPet: (data) => post('/pets', data),
+  updatePet: (id, data) => request(`/pets/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deletePet: (id) => request(`/pets/${id}`, { method: 'DELETE' }),
   addVisit: (id, data) => post(`/pets/${id}/visits`, data),
   addVaccine: (id, data) => post(`/pets/${id}/vaccines`, data),
