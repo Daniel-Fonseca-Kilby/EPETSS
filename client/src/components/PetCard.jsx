@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { petStatus, petSubtitle } from '../utils.js'
 import PetAvatar from './PetAvatar.jsx'
 import StatusBadge from './StatusBadge.jsx'
+import SpeciesIcon from './SpeciesIcon.jsx'
 
 // Tarjeta de mascota. Con "to" es un enlace; sin "to" es solo vista previa.
 export default function PetCard({ pet, to }) {
@@ -15,9 +16,12 @@ export default function PetCard({ pet, to }) {
         </div>
       </Inset>
       <PetAvatar pet={pet} size={68} lifted />
-      <Heading as="h3" size="5" mt="2" truncate>
-        {pet.name || 'Nombre'}
-      </Heading>
+      <Flex align="center" gap="2" mt="2" minWidth="0">
+        <Heading as="h3" size="5" truncate>
+          {pet.name || 'Nombre'}
+        </Heading>
+        <SpeciesIcon species={pet.species} size={17} color="var(--gray-10)" style={{ flex: 'none' }} />
+      </Flex>
       <Text as="p" size="2" color="gray" truncate>
         {petSubtitle(pet)}
       </Text>

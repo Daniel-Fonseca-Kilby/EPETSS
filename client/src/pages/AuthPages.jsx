@@ -4,16 +4,17 @@ import { Button, Callout, Flex, Heading, Link, Text, TextField } from '@radix-ui
 import { CalendarDays, Info, Lock, Mail, PawPrint, Phone, Stethoscope, Syringe, User } from 'lucide-react'
 import { useAuth } from '../AuthContext.jsx'
 import { Field } from '../components/FormDialog.jsx'
-import { Brand } from '../components/Header.jsx'
+import { useAppearance } from '../theme.jsx'
 
 function AuthLayout({ title, subtitle, children, footer }) {
+  const { appearance } = useAppearance()
   return (
     <div className="auth">
       <aside className="auth-art">
-        <Brand />
+        <img className="auth-logo" src="/brand/logo-light.png" alt="Vigor & Vitality Pets Health" />
         <div>
           <h2>
-            El expediente de tu perro, <em>siempre a mano.</em>
+            El expediente de tu mascota, <em>siempre a mano.</em>
           </h2>
           <ul className="features">
             <li>
@@ -30,14 +31,16 @@ function AuthLayout({ title, subtitle, children, footer }) {
             </li>
           </ul>
         </div>
-        <Text size="2" style={{ color: '#A9D9C6' }}>Tu EDUS, pero para perros.</Text>
+        <Text size="2" style={{ color: '#B9C2AC' }}>Salud y bienestar para quienes nos acompañan.</Text>
         <PawPrint className="paw-deco" size={340} style={{ right: -70, bottom: -60, transform: 'rotate(-18deg)' }} aria-hidden="true" />
         <PawPrint className="paw-deco" size={140} style={{ right: 210, top: 90, transform: 'rotate(24deg)' }} aria-hidden="true" />
       </aside>
 
       <section className="auth-form">
         <div className="auth-box fade-in">
-          <div className="auth-mobile-brand"><Brand /></div>
+          <div className="auth-mobile-brand">
+            <img src={appearance === 'dark' ? '/brand/logo-light.png' : '/brand/logo.png'} alt="Vigor & Vitality Pets Health" />
+          </div>
           <Heading size="7" mb="1">{title}</Heading>
           <Text as="p" color="gray" mb="5">{subtitle}</Text>
           {children}
@@ -129,7 +132,7 @@ export function Register() {
   return (
     <AuthLayout
       title="Crea tu cuenta"
-      subtitle="Registra a tus perros y lleva su historial clínico."
+      subtitle="Registra a tus mascotas y lleva su historial clínico."
       footer={<>¿Ya tienes cuenta? <Link asChild weight="medium"><RouterLink to="/login">Inicia sesión</RouterLink></Link></>}
     >
       <form onSubmit={onSubmit}>

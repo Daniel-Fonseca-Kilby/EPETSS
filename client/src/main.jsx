@@ -12,7 +12,7 @@ import App from './App.jsx'
 function ThemedApp() {
   const { appearance } = useAppearance()
   return (
-    <Theme accentColor="jade" grayColor="sage" radius="large" panelBackground="solid" appearance={appearance}>
+    <Theme accentColor="grass" grayColor="olive" radius="large" panelBackground="solid" appearance={appearance}>
       <BrowserRouter>
         <AuthProvider>
           <App />

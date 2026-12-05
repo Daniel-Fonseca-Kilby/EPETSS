@@ -1,4 +1,5 @@
 ﻿import { Router } from 'express';
+import { randomBytes } from 'node:crypto';
 import Pet from '../models/Pet.js';
 import Appointment from '../models/Appointment.js';
 import { requireAuth } from '../auth.js';
@@ -11,7 +12,7 @@ const AVATAR_COLORS = ['#F3D9A4', '#E7CDB8', '#D5DDE8', '#CFE3D4', '#E9D3E4', '#
 // Solo los campos que el usuario puede escribir (nunca "owner" ni el historial completo)
 function petFields(body) {
   const fields = {};
-  for (const key of ['name', 'breed', 'sex', 'birthDate', 'sterilized', 'microchip', 'clinic', 'color']) {
+  for (const key of ['species', 'name', 'breed', 'sex', 'birthDate', 'sterilized', 'microchip', 'clinic', 'color']) {
     if (body[key] !== undefined && body[key] !== '') fields[key] = body[key];
   }
   if (body.allergies !== undefined) {
@@ -20,6 +21,18 @@ function petFields(body) {
       .filter(Boolean);
   }
   return fields;
+}
+
+// La foto llega ya reducida desde el navegador como data URL
+const MAX_PHOTO_CHARS = 400_000;
+function checkPhoto(photo) {
+  if (typeof photo !== 'string' || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)) {
+    throw Object.assign(new Error('La foto debe ser una imagen JPG, PNG o WebP'), { status: 400 });
+  }
+  if (photo.length > MAX_PHOTO_CHARS) {
+    throw Object.assign(new Error('La foto es demasiado grande'), { status: 413 });
+  }
+  return photo;
 }
 
 // Busca una mascota del usuario conectado (404 si es de otra persona)
@@ -47,6 +60,7 @@ router.post('/', async (req, res) => {
   data.color ??= AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
   const kg = Number(req.body.weight);
   if (kg > 0) data.weights = [{ date: new Date(), kg }];
+  if (req.body.photo) data.photo = checkPhoto(req.body.photo);
   const pet = await Pet.create(data);
   res.status(201).json(pet);
 });
@@ -95,6 +109,63 @@ router.post('/:id/weights', async (req, res) => {
   pet.weights.sort((a, b) => a.date - b.date);
   await pet.save();
   res.status(201).json(pet);
+});
+
+// Cambiar o quitar la foto
+router.put('/:id/photo', async (req, res) => {
+  const pet = await findOwnPet(req, res);
+  if (!pet) return;
+  pet.photo = req.body.photo ? checkPhoto(req.body.photo) : undefined;
+  await pet.save();
+  res.json(pet);
+});
+
+// Medicamentos y tratamientos
+router.post('/:id/medications', async (req, res) => {
+  const pet = await findOwnPet(req, res);
+  if (!pet) return;
+  const { name, dose, frequency, startDate, endDate, notes } = req.body;
+  pet.medications.push({ name, dose, frequency, startDate, endDate: endDate || undefined, notes });
+  await pet.save();
+  res.status(201).json(pet);
+});
+
+// Terminar un tratamiento hoy (queda en el historial)
+router.post('/:id/medications/:medId/finish', async (req, res) => {
+  const pet = await findOwnPet(req, res);
+  if (!pet) return;
+  const med = pet.medications.id(req.params.medId);
+  if (!med) return res.status(404).json({ error: 'Tratamiento no encontrado' });
+  med.endDate = new Date();
+  await pet.save();
+  res.json(pet);
+});
+
+router.delete('/:id/medications/:medId', async (req, res) => {
+  const pet = await findOwnPet(req, res);
+  if (!pet) return;
+  pet.medications.pull(req.params.medId);
+  await pet.save();
+  res.json(pet);
+});
+
+// Ficha pública (QR): activar devuelve el identificador; desactivar lo borra
+router.post('/:id/share', async (req, res) => {
+  const pet = await findOwnPet(req, res);
+  if (!pet) return;
+  if (!pet.publicId) {
+    pet.publicId = randomBytes(9).toString('base64url');
+    await pet.save();
+  }
+  res.json({ publicId: pet.publicId });
+});
+
+router.delete('/:id/share', async (req, res) => {
+  const pet = await findOwnPet(req, res);
+  if (!pet) return;
+  pet.publicId = undefined;
+  await pet.save();
+  res.status(204).end();
 });
 
 export default router;

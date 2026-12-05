@@ -1,5 +1,5 @@
 import { Avatar, DropdownMenu, Flex, IconButton, Text, Tooltip } from '@radix-ui/themes'
-import { Dog, LogOut, Moon, PawPrint, Plus, Sun } from 'lucide-react'
+import { LogOut, Moon, PawPrint, Plus, Sun } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext.jsx'
 import { useAppearance } from '../theme.jsx'
@@ -13,12 +13,14 @@ const initials = (name) =>
     .toUpperCase()
 
 export function Brand() {
+  const { appearance } = useAppearance()
   return (
-    <Link to="/" className="brand">
-      <span className="brand-mark">
-        <PawPrint size={20} aria-hidden="true" />
+    <Link to="/" className="brand" aria-label="Vigor & Vitality Pets Health, inicio">
+      <img src={appearance === 'dark' ? '/brand/mark-light.png' : '/brand/mark.png'} alt="" />
+      <span className="brand-text" aria-hidden="true">
+        <span className="brand-name">Vigor &amp; Vitality</span>
+        <span className="brand-script">Pets Health</span>
       </span>
-      E-Pets
     </Link>
   )
 }
@@ -35,7 +37,7 @@ export default function Header() {
         <Brand />
         <nav aria-label="Principal" className="nav">
           <NavLink to="/" end>
-            <Dog size={17} aria-hidden="true" /> Mis mascotas
+            <PawPrint size={17} aria-hidden="true" /> Mis mascotas
           </NavLink>
           <NavLink to="/mascotas/nueva">
             <Plus size={17} aria-hidden="true" /> Registrar mascota

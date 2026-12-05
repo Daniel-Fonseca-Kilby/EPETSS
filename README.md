@@ -1,6 +1,8 @@
-# E-Pets
+# Vigor & Vitality · Pets Health
 
-Expediente digital para perros (un "EDUS" para mascotas). Front en React (Vite) y API en Express + MongoDB.
+Expediente clínico digital para mascotas (un "EDUS" para mascotas). Front en React (Vite + Radix Themes) y API en Express + MongoDB.
+
+Publicado en https://e-pets.duckdns.org
 
 ```
 client/   React + Vite: pantallas de Inicio y Expediente

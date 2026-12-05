@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Box, Button, Callout, Card, DropdownMenu, Flex, Grid, Heading, IconButton, Skeleton, Text } from '@radix-ui/themes'
-import { CalendarDays, CalendarPlus, Dog, EllipsisVertical, Plus, Syringe, TriangleAlert } from 'lucide-react'
+import { CalendarDays, CalendarPlus, EllipsisVertical, PawPrint, Pill, Plus, Syringe, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '../api.js'
 import { useAuth } from '../AuthContext.jsx'
-import { daysUntil, formatDate, formatTime, vaccineStatus } from '../utils.js'
+import { daysUntil, formatDate, formatTime, isActiveMed, medEndLabel, vaccineStatus } from '../utils.js'
 import PetCard from '../components/PetCard.jsx'
 import AppointmentDialog from '../components/AppointmentDialog.jsx'
 
@@ -40,6 +40,7 @@ export default function Home() {
     .flatMap((pet) => pet.vaccines.map((v) => ({ pet, v, status: vaccineStatus(v.nextDose) })))
     .filter((r) => r.status.kind === 'warn' || r.status.kind === 'danger')
     .sort((a, b) => new Date(a.v.nextDose) - new Date(b.v.nextDose))
+  const activeMeds = (pets || []).flatMap((pet) => (pet.medications || []).filter(isActiveMed).map((m) => ({ pet, m })))
 
   async function updateStatus(ap, status) {
     try {
@@ -80,10 +81,11 @@ export default function Home() {
         </Flex>
       </Flex>
 
-      <Grid columns={{ initial: '1', sm: '3' }} gap="4">
-        <Stat icon={Dog} label="Mascotas" value={pets?.length} loading={loading} />
+      <Grid columns={{ initial: '1', xs: '2', md: '4' }} gap="4">
+        <Stat icon={PawPrint} label="Mascotas" value={pets?.length} loading={loading} />
         <Stat icon={CalendarDays} color="blue" label="Próximas citas" value={appointments.length} loading={loading} />
         <Stat icon={Syringe} color={reminders.length ? 'amber' : undefined} label="Vacunas por atender" value={reminders.length} loading={loading} />
+        <Stat icon={Pill} color="crimson" label="Tratamientos activos" value={activeMeds.length} loading={loading} />
       </Grid>
 
       <Flex direction="column" gap="3">
@@ -143,8 +145,8 @@ export default function Home() {
         <Card size="3" className="side-col">
           <Heading as="h2" size="5" mb="3">Recordatorios</Heading>
           {loading && <Skeleton height="100px" />}
-          {!loading && reminders.length === 0 && (
-            <Text as="p" color="gray" size="2">Todas las vacunas están al día.</Text>
+          {!loading && reminders.length === 0 && activeMeds.length === 0 && (
+            <Text as="p" color="gray" size="2">Todo al día: sin vacunas pendientes ni tratamientos activos.</Text>
           )}
           <Flex direction="column" gap="2">
             {reminders.map(({ pet, v, status }) => {
@@ -161,6 +163,18 @@ export default function Home() {
                 </Callout.Root>
               )
             })}
+            {activeMeds.map(({ pet, m }) => (
+              <Callout.Root key={pet._id + m._id} color="blue" size="1">
+                <Callout.Icon><Pill size={16} /></Callout.Icon>
+                <Callout.Text>
+                  <Text weight="bold">{m.name}</Text> para{' '}
+                  <Link to={`/mascotas/${pet._id}`} style={{ textDecoration: 'underline' }}>{pet.name}</Link>
+                  <br />
+                  {[m.dose, m.frequency].filter(Boolean).join(' · ')}
+                  {m.endDate ? ` · ${medEndLabel(m).toLowerCase()}` : ''}
+                </Callout.Text>
+              </Callout.Root>
+            ))}
           </Flex>
         </Card>
       </div>

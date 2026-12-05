@@ -43,6 +43,17 @@ export function petStatus(pet) {
   return { label: `${worst.v.name}: ${worst.s.label.toLowerCase()}`, kind: worst.s.kind }
 }
 
+// Un tratamiento está activo si no tiene fecha de fin o si termina hoy o después
+export const isActiveMed = (m) => !m.endDate || daysUntil(m.endDate) >= 0
+
+export function medEndLabel(m) {
+  if (!m.endDate) return 'Sin fecha de fin'
+  const days = daysUntil(m.endDate)
+  if (days < 0) return `Terminó el ${formatDate(m.endDate, { day: 'numeric', month: 'short' })}`
+  if (days === 0) return 'Termina hoy'
+  return days === 1 ? 'Termina mañana' : `Termina en ${days} días`
+}
+
 export function petSubtitle(pet) {
   return [pet.breed, age(pet.birthDate)].filter(Boolean).join(' · ') || 'Sin datos todavía'
 }

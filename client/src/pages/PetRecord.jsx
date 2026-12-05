@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  AlertDialog, Badge, Box, Button, Callout, Card, DataList, Flex, Grid, Heading, IconButton,
+  AlertDialog, Badge, Box, Button, Callout, Card, DataList, DropdownMenu, Flex, Grid, Heading, IconButton,
   Select, Separator, Skeleton, Table, Tabs, Text, TextArea, TextField,
 } from '@radix-ui/themes'
 import {
-  ArrowLeft, Cake, CalendarDays, CalendarPlus, ClipboardList, HeartPulse, Hospital, Microchip,
-  Plus, Scale, Stethoscope, Syringe, Trash2, TriangleAlert,
+  ArrowLeft, Cake, CalendarDays, CalendarPlus, Camera, CircleCheck, ClipboardList, FileDown, HeartPulse, Hospital,
+  Microchip, Pill, Plus, Scale, Stethoscope, Syringe, Trash2, TriangleAlert,
 } from 'lucide-react'
+import { resizeImage } from '../lib/image.js'
+import ShareDialog, { publicUrlFor } from '../components/ShareDialog.jsx'
+import SpeciesIcon from '../components/SpeciesIcon.jsx'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts'
 import { toast } from 'sonner'
 import { api } from '../api.js'
-import { age, formatDate, formatTime, KIND_COLOR, petStatus, vaccineStatus } from '../utils.js'
+import { age, formatDate, formatTime, isActiveMed, KIND_COLOR, medEndLabel, petStatus, vaccineStatus } from '../utils.js'
 import PetAvatar from '../components/PetAvatar.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import AppointmentDialog from '../components/AppointmentDialog.jsx'
@@ -31,6 +34,7 @@ export default function PetRecord() {
   const [pet, setPet] = useState(null)
   const [appointments, setAppointments] = useState([])
   const [error, setError] = useState(null)
+  const [makingPdf, setMakingPdf] = useState(false)
 
   useEffect(() => {
     Promise.all([api.getPet(id), api.getAppointments(id)])
@@ -68,6 +72,20 @@ export default function PetRecord() {
   const lastWeight = pet.weights.at(-1)
   const visits = [...pet.visits].sort((a, b) => new Date(b.date) - new Date(a.date))
 
+  async function downloadCard() {
+    setMakingPdf(true)
+    try {
+      const { downloadVaccineCard } = await import('../lib/vaccineCard.js')
+      await downloadVaccineCard(pet, pet.publicId ? publicUrlFor(pet.publicId) : null)
+      toast.success('Carné descargado')
+    } catch (e) {
+      console.error(e)
+      toast.error('No se pudo generar el PDF')
+    } finally {
+      setMakingPdf(false)
+    }
+  }
+
   async function handleDelete() {
     try {
       await api.deletePet(id)
@@ -84,17 +102,20 @@ export default function PetRecord() {
 
       <Card size="3">
         <Flex gap="5" wrap="wrap" align="center">
-          <PetAvatar pet={pet} size={96} />
+          <AvatarEditor pet={pet} onSaved={setPet} />
           <Box flexGrow="1" minWidth="220px">
             <Flex align="center" gap="3" wrap="wrap">
               <Heading size="8" style={{ letterSpacing: '-0.03em' }}>{pet.name}</Heading>
               <StatusBadge status={petStatus(pet)} />
             </Flex>
             <Text as="p" color="gray" size="3" mt="1">
-              {[pet.breed, pet.sex, pet.sterilized && (pet.sex === 'Macho' ? 'Esterilizado' : 'Esterilizada')].filter(Boolean).join(' · ') || 'Sin datos de raza'}
+              <SpeciesIcon species={pet.species} size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+              {[pet.species || 'Perro', pet.breed, pet.sex, pet.sterilized && (pet.sex === 'Macho' ? 'Esterilizado' : 'Esterilizada')].filter(Boolean).join(' · ') || 'Sin datos de raza'}
             </Text>
           </Box>
-          <Flex gap="2">
+          <Flex gap="2" wrap="wrap">
+            <Button variant="soft" onClick={downloadCard} loading={makingPdf}><FileDown size={16} /> Carné PDF</Button>
+            <ShareDialog pet={pet} onChange={(publicId) => setPet((p) => ({ ...p, publicId }))} />
             <AppointmentDialog
               pets={[pet]}
               onCreated={(a) => setAppointments((list) => [...list, a].sort((x, y) => new Date(x.date) - new Date(y.date)))}
@@ -141,6 +162,7 @@ export default function PetRecord() {
             <Tabs.List>
               <Tabs.Trigger value="historial">Historial <Count n={pet.visits.length} /></Tabs.Trigger>
               <Tabs.Trigger value="vacunas">Vacunas <Count n={pet.vaccines.length} /></Tabs.Trigger>
+              <Tabs.Trigger value="tratamientos">Tratamientos <Count n={pet.medications.filter(isActiveMed).length} /></Tabs.Trigger>
               <Tabs.Trigger value="peso">Peso</Tabs.Trigger>
               <Tabs.Trigger value="citas">Citas <Count n={appointments.length} /></Tabs.Trigger>
             </Tabs.List>
@@ -199,6 +221,11 @@ export default function PetRecord() {
                     </Table.Body>
                   </Table.Root>
                 )}
+              </Tabs.Content>
+
+              <Tabs.Content value="tratamientos">
+                <SectionHead title="Medicamentos y tratamientos" action={<MedicationDialog petId={id} onSaved={setPet} />} />
+                <MedicationsList pet={pet} onSaved={setPet} />
               </Tabs.Content>
 
               <Tabs.Content value="peso">
@@ -336,8 +363,8 @@ function WeightChart({ weights }) {
           <AreaChart data={data} margin={{ top: 10, right: 12, left: -14, bottom: 0 }}>
             <defs>
               <linearGradient id="weight-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#29A383" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#29A383" stopOpacity={0} />
+                <stop offset="0%" stopColor="#7E9A5E" stopOpacity={0.4} />
+                <stop offset="100%" stopColor="#7E9A5E" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="#8A948F" strokeOpacity={0.25} />
@@ -348,11 +375,146 @@ function WeightChart({ weights }) {
               labelStyle={{ color: 'var(--gray-11)' }}
               formatter={(v) => [`${v} kg`, 'Peso']}
             />
-            <Area type="monotone" dataKey="kg" stroke="#29A383" strokeWidth={2.5} fill="url(#weight-fill)" dot={{ r: 4, fill: '#29A383', strokeWidth: 0 }} activeDot={{ r: 6 }} />
+            <Area type="monotone" dataKey="kg" stroke="#7E9A5E" strokeWidth={2.5} fill="url(#weight-fill)" dot={{ r: 4, fill: '#7E9A5E', strokeWidth: 0 }} activeDot={{ r: 6 }} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
     </Box>
+  )
+}
+
+function AvatarEditor({ pet, onSaved }) {
+  const [busy, setBusy] = useState(false)
+  const inputId = `photo-${pet._id}`
+
+  async function save(photo) {
+    setBusy(true)
+    try {
+      onSaved(await api.setPhoto(pet._id, photo))
+      toast.success(photo ? 'Foto actualizada' : 'Foto eliminada')
+    } catch (e) {
+      toast.error(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function pick(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      await save(await resizeImage(file))
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
+
+  const openPicker = () => document.getElementById(inputId).click()
+
+  return (
+    <div className="avatar-edit">
+      <PetAvatar pet={pet} size={96} />
+      <input id={inputId} className="visually-hidden" type="file" accept="image/*" onChange={pick} tabIndex={-1} />
+      {pet.photo ? (
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            <IconButton className="photo-btn" size="1" radius="full" loading={busy} aria-label="Opciones de la foto"><Camera size={14} /></IconButton>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content>
+            <DropdownMenu.Item onSelect={openPicker}>Cambiar foto</DropdownMenu.Item>
+            <DropdownMenu.Item color="red" onSelect={() => save(null)}>Quitar foto</DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      ) : (
+        <IconButton className="photo-btn" size="1" radius="full" loading={busy} onClick={openPicker} aria-label="Subir foto">
+          <Camera size={14} />
+        </IconButton>
+      )}
+    </div>
+  )
+}
+
+function MedicationsList({ pet, onSaved }) {
+  const active = pet.medications.filter(isActiveMed)
+  const past = pet.medications.filter((m) => !isActiveMed(m)).sort((a, b) => new Date(b.endDate) - new Date(a.endDate))
+
+  async function run(action, message) {
+    try {
+      onSaved(await action())
+      toast.success(message)
+    } catch (e) {
+      toast.error(e.message)
+    }
+  }
+
+  if (pet.medications.length === 0) return <Empty icon={Pill} text="No hay medicamentos ni tratamientos registrados." />
+
+  const row = (m, isActive) => (
+    <div key={m._id} className="list-row" style={{ opacity: isActive ? 1 : 0.75 }}>
+      <span className="icon-tile" data-color={isActive ? 'blue' : undefined} style={isActive ? undefined : { background: 'var(--gray-a3)', color: 'var(--gray-10)' }}>
+        <Pill size={18} aria-hidden="true" />
+      </span>
+      <Box flexGrow="1" minWidth="0">
+        <Text as="div" weight="medium">{m.name}</Text>
+        <Text as="div" size="2" color="gray">{[m.dose, m.frequency].filter(Boolean).join(' · ') || 'Sin dosis indicada'}</Text>
+        <Text as="div" size="1" color="gray">
+          Desde {formatDate(m.startDate, { day: 'numeric', month: 'short' })} · {medEndLabel(m)}{m.notes ? ` · ${m.notes}` : ''}
+        </Text>
+      </Box>
+      {isActive && (
+        <Button size="1" variant="soft" onClick={() => run(() => api.finishMedication(pet._id, m._id), `${m.name} terminado`)}>
+          <CircleCheck size={14} /> Terminar
+        </Button>
+      )}
+      <IconButton size="1" variant="ghost" color="gray" aria-label={`Eliminar ${m.name}`} onClick={() => run(() => api.deleteMedication(pet._id, m._id), 'Tratamiento eliminado')}>
+        <Trash2 size={14} />
+      </IconButton>
+    </div>
+  )
+
+  return (
+    <Flex direction="column" gap="4">
+      <Box>
+        <Text as="div" size="2" weight="bold" mb="1">Activos</Text>
+        {active.length ? active.map((m) => row(m, true)) : <Text size="2" color="gray">Ningún tratamiento activo.</Text>}
+      </Box>
+      {past.length > 0 && (
+        <Box>
+          <Text as="div" size="2" weight="bold" mb="1" color="gray">Finalizados</Text>
+          {past.map((m) => row(m, false))}
+        </Box>
+      )}
+    </Flex>
+  )
+}
+
+const FREQUENCIES = ['Cada 8 horas', 'Cada 12 horas', 'Cada 24 horas', 'Cada 48 horas', 'Una vez por semana', 'Una vez al mes', 'Dosis única']
+
+function MedicationDialog({ petId, onSaved }) {
+  return (
+    <FormDialog
+      trigger={addButton('Agregar tratamiento')}
+      title="Nuevo medicamento o tratamiento"
+      description="Mientras esté activo aparecerá en los recordatorios del inicio."
+      onSubmit={async (data) => {
+        if (data.endDate && data.endDate < data.startDate) throw new Error('La fecha de fin no puede ser antes del inicio')
+        onSaved(await api.addMedication(petId, data))
+        toast.success(`${data.name} agregado`)
+      }}
+    >
+      <Field label="Medicamento"><TextField.Root name="name" placeholder="Ej. Apoquel, Amoxicilina, Omega 3" required /></Field>
+      <Grid columns="2" gap="3">
+        <Field label="Dosis"><TextField.Root name="dose" placeholder="Ej. 1 tableta, 5 ml" /></Field>
+        <Field label="Frecuencia">
+          <TextField.Root name="frequency" list="med-frequencies" placeholder="Ej. Cada 12 horas" />
+          <datalist id="med-frequencies">{FREQUENCIES.map((f) => <option key={f} value={f} />)}</datalist>
+        </Field>
+        <Field label="Inicio"><TextField.Root type="date" name="startDate" defaultValue={todayISO()} required /></Field>
+        <Field label="Fin" hint="(opcional)"><TextField.Root type="date" name="endDate" /></Field>
+      </Grid>
+      <Field label="Notas"><TextArea name="notes" rows={2} placeholder="Motivo, indicaciones…" /></Field>
+    </FormDialog>
   )
 }
 

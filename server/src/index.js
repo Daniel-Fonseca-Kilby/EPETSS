@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import authRouter from './routes/auth.js';
 import petsRouter from './routes/pets.js';
 import appointmentsRouter from './routes/appointments.js';
+import publicRouter from './routes/public.js';
 
 const PORT = process.env.PORT || 4000;
 const HOST = process.env.HOST;
@@ -13,12 +14,13 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/epets'
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' })); // las fotos llegan en el JSON
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', authRouter);
 app.use('/api/pets', petsRouter);
 app.use('/api/appointments', appointmentsRouter);
+app.use('/api/public', publicRouter);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
 
 // En producción, el mismo servidor entrega el front compilado (client/dist)
@@ -30,7 +32,8 @@ if (existsSync(clientDist)) {
 
 // Errores (por ejemplo, un id inválido o datos que no pasan la validación)
 app.use((err, req, res, next) => {
-  const status = err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500;
+  const status =
+    err.status || err.statusCode || (err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500);
   if (status === 500) console.error(err);
   res.status(status).json({ error: status === 500 ? 'Error del servidor' : err.message });
 });

@@ -6,6 +6,7 @@ import Home from './pages/Home.jsx'
 import PetRecord from './pages/PetRecord.jsx'
 import NewPet from './pages/NewPet.jsx'
 import { Login, Register } from './pages/AuthPages.jsx'
+import PublicPet from './pages/PublicPet.jsx'
 
 function Layout() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/registro" element={<Register />} />
+      <Route path="/p/:publicId" element={<PublicPet />} />
       <Route
         element={
           <RequireAuth>

@@ -51,6 +51,10 @@ const [luna, toby, mia] = await Pet.create([
       { name: 'Bordetella', givenAt: daysFromNow(-339), nextDose: daysFromNow(26) },
       { name: 'Leptospirosis', givenAt: daysFromNow(-152), nextDose: daysFromNow(213) },
     ],
+    medications: [
+      { name: 'Gotas óticas Otomax', dose: '4 gotas oído derecho', frequency: 'Cada 12 horas', startDate: daysFromNow(-43), endDate: daysFromNow(-33), notes: 'Por otitis externa' },
+      { name: 'Omega 3', dose: '1 cápsula', frequency: 'Cada 24 horas', startDate: daysFromNow(-20), notes: 'Suplemento para piel y pelaje' },
+    ],
     weights: [
       { date: daysFromNow(-368), kg: 26.1 },
       { date: daysFromNow(-267), kg: 27.0 },
@@ -73,6 +77,9 @@ const [luna, toby, mia] = await Pet.create([
       { name: 'Antirrábica', givenAt: daysFromNow(-350), nextDose: daysFromNow(16) },
       { name: 'Quíntuple', givenAt: daysFromNow(-200), nextDose: daysFromNow(165) },
     ],
+    medications: [
+      { name: 'Apoquel', dose: '5,4 mg (1 tableta)', frequency: 'Cada 24 horas', startDate: daysFromNow(-5), endDate: daysFromNow(9), notes: 'Dermatitis alérgica' },
+    ],
     weights: [{ date: daysFromNow(-200), kg: 14.2 }],
   },
   {
@@ -86,6 +93,26 @@ const [luna, toby, mia] = await Pet.create([
     vaccines: [{ name: 'Quíntuple', givenAt: daysFromNow(-60), nextDose: daysFromNow(305) }],
     weights: [{ date: daysFromNow(-60), kg: 9.5 }],
   },
+  {
+    owner: user._id,
+    species: 'Gato',
+    name: 'Michi',
+    breed: 'Doméstico de pelo corto',
+    sex: 'Macho',
+    birthDate: daysFromNow(-2 * 365 - 100),
+    sterilized: true,
+    color: '#D9D4F0',
+    clinic,
+    visits: [{ date: daysFromNow(-75), title: 'Castración', type: 'Procedimiento', notes: 'Sin complicaciones. Retiro de puntos a los 10 días.', vet: 'Dra. Solís' }],
+    vaccines: [
+      { name: 'Triple felina', givenAt: daysFromNow(-330), nextDose: daysFromNow(35) },
+      { name: 'Antirrábica', givenAt: daysFromNow(-330), nextDose: daysFromNow(35) },
+    ],
+    weights: [
+      { date: daysFromNow(-330), kg: 3.9 },
+      { date: daysFromNow(-75), kg: 4.4 },
+    ],
+  },
 ]);
 
 await Appointment.create([
@@ -94,6 +121,6 @@ await Appointment.create([
   { pet: mia._id, date: appointmentAt(22, 10), reason: 'Desparasitación', vet: 'Dra. Solís', status: 'Pendiente' },
 ]);
 
-console.log('Datos de ejemplo cargados: 1 usuario, 3 mascotas y 3 citas');
+console.log('Datos de ejemplo cargados: 1 usuario, 4 mascotas y 3 citas');
 console.log('Usuario demo: demo@epets.com / epets123');
 await mongoose.disconnect();

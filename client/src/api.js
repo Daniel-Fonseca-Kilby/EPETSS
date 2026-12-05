@@ -44,6 +44,13 @@ export const api = {
   addVisit: (id, data) => post(`/pets/${id}/visits`, data),
   addVaccine: (id, data) => post(`/pets/${id}/vaccines`, data),
   addWeight: (id, data) => post(`/pets/${id}/weights`, data),
+  setPhoto: (id, photo) => request(`/pets/${id}/photo`, { method: 'PUT', body: JSON.stringify({ photo }) }),
+  addMedication: (id, data) => post(`/pets/${id}/medications`, data),
+  finishMedication: (id, medId) => post(`/pets/${id}/medications/${medId}/finish`, {}),
+  deleteMedication: (id, medId) => request(`/pets/${id}/medications/${medId}`, { method: 'DELETE' }),
+  sharePet: (id) => post(`/pets/${id}/share`, {}),
+  unsharePet: (id) => request(`/pets/${id}/share`, { method: 'DELETE' }),
+  getPublicPet: (publicId) => request(`/public/pets/${encodeURIComponent(publicId)}`),
 
   getAppointments: (petId) => request(`/appointments${petId ? `?pet=${petId}` : ''}`),
   createAppointment: (data) => post('/appointments', data),
